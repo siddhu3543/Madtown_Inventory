@@ -214,11 +214,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
               <option key={r}>{r}</option>
             ))}
           </select>
-          {env.authProvider === "local" ? (
-            <input name="password" className="input" placeholder="Temporary password" />
-          ) : (
-            <span className="muted text-sm">An invite email is sent</span>
-          )}
+          <input
+            name="password"
+            className="input"
+            minLength={10}
+            placeholder={env.authProvider === "local" ? "Temporary password" : "Temporary password (min 10) - no email sent"}
+          />
           <label className="flex items-center gap-1">
             <input type="checkbox" name="developer" /> developer
           </label>
