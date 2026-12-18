@@ -34,41 +34,13 @@ test("an Admin sees the price", async ({ page }) => {
 test("Staff see only the desk; Admin pages and exports are refused (2026-11-24)", async ({ page }) => {
   await login(page, U.team);
   // no menu link to an Admin page anywhere on the page (desktop sidebar or phone drawer)
-  for (const href of [
-    "/labels",
-    "/unsorted",
-    "/lost",
-    "/people",
-    "/reservations",
-    "/repairs",
-    "/walkthrough",
-    "/to-buy",
-    "/orders",
-    "/reports",
-    "/audit-log",
-    "/import",
-    "/settings",
-  ])
+  for (const href of ["/labels", "/lost", "/reservations", "/repairs", "/to-buy", "/orders", "/reports", "/audit-log", "/import", "/settings"])
     await expect(page.locator(`a[href="${href}"]`), href).toHaveCount(0);
-  for (const path of ["/", "/items", "/kits", "/loans", "/scan"]) {
+  for (const path of ["/", "/items", "/kits", "/loans", "/scan", "/desk"]) {
     await page.goto(path);
     await expect(page, path).not.toHaveURL(/\/forbidden/);
   }
-  for (const path of [
-    "/to-buy",
-    "/orders",
-    "/repairs",
-    "/people",
-    "/reports",
-    "/settings",
-    "/walkthrough",
-    "/reservations",
-    "/lost",
-    "/labels",
-    "/audit-log",
-    "/items/new",
-    "/items/MTMH_101/edit",
-  ]) {
+  for (const path of ["/to-buy", "/orders", "/repairs", "/reports", "/settings", "/reservations", "/lost", "/labels", "/audit-log", "/items/new", "/items/MTMH_101/edit"]) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/forbidden/);
   }

@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+import { DEFAULT_PASSWORD } from "@/lib/auth/defaults";
 import { withUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PageHeader, Section, Badge, Flag } from "@/components/ui";
@@ -159,7 +160,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <thead>
             <tr>
               <th>Name</th>
-              <th>Login</th>
+              <th>Employee ID</th>
               <th>Role / developer</th>
               <th>Last login</th>
               <th />
@@ -172,7 +173,10 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {x.name}
                   {!x.active && " (deactivated)"}
                 </td>
-                <td>{x.login_email}</td>
+                <td>
+                  <span className="font-medium">{x.employee_id}</span>
+                  {x.must_change_password && <span className="muted block text-xs">must set password</span>}
+                </td>
                 <td>
                   {x.active && x.id !== u.id ? (
                     <ActionForm action={A.updateUser} className="flex flex-wrap gap-1">
@@ -196,8 +200,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {x.active && x.id !== u.id && (
                     <ActionForm action={A.deactivate}>
                       <input type="hidden" name="id" value={x.id} />
-                      <Submit className="btn btn-sm btn-danger" confirm={`Revoke ${x.login_email} now?`}>
-                        Offboard
+                      <Submit className="btn btn-sm btn-danger" confirm={`Remove ${x.employee_id} now?`}>
+                        Remove
                       </Submit>
                     </ActionForm>
                   )}
@@ -207,24 +211,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </tbody>
         </table>
         <ActionForm action={A.addUser} className="mt-3 grid gap-2 sm:grid-cols-6" resetOnSuccess>
-          <input name="name" className="input" placeholder="Name" required />
-          <input name="email" type="email" className="input" placeholder="name@madtown.in" required />
+          <input name="name" className="input" placeholder="Full name" required />
+          <input name="employee_id" className="input" placeholder="Employee ID" autoCapitalize="characters" required />
           <select name="role" className="input">
             {ROLES.map((r) => (
               <option key={r}>{r}</option>
             ))}
           </select>
-          <input
-            name="password"
-            className="input"
-            minLength={10}
-            placeholder={env.authProvider === "local" ? "Temporary password" : "Temporary password (min 10) - no email sent"}
-          />
           <label className="flex items-center gap-1">
             <input type="checkbox" name="developer" /> developer
           </label>
-          <Submit>Add login</Submit>
+          <Submit>Add user</Submit>
         </ActionForm>
+        <p className="muted mt-2 text-sm">
+          New users sign in with their Employee ID and the default password <b>{DEFAULT_PASSWORD}</b>, then must set their own password the first time they log in.
+        </p>
         <p className="muted mt-2 text-sm">Add other testers only with Naveen&apos;s approval (A3). Borrowers without login are added under People.</p>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">

@@ -18,7 +18,7 @@ beforeAll(async () => {
   });
 });
 afterAll(closePool);
-const owner = () => ({ ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1 });
+const owner = () => ({ ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1, employeeId: null, mustChangePassword: false });
 
 describe("remaining requirements", () => {
   it("FR-KIT-006: MTMH_119 battery and charger recorded as detached with Anand, parent not checked out", async () => {

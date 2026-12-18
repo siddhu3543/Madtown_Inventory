@@ -59,7 +59,7 @@ describe("migration (G-09, MIG-001..016, NFR-016)", () => {
 describe("catalog ACs", () => {
   it("AC-CAT-03: searching FX3 returns MTMH_101 and MTMH_163..166 within 1 second", async () => {
     const { listItems } = await import("@/lib/services/items");
-    const user = { ...U.team, role: "Staff" as const, isDeveloper: false, financeVisible: false, sessionVersion: 1 };
+    const user = { ...U.team, role: "Staff" as const, isDeveloper: false, financeVisible: false, sessionVersion: 1, employeeId: null, mustChangePassword: false };
     const t0 = performance.now();
     const rows = await listItems(user, { q: "FX3" });
     const ms = performance.now() - t0;
@@ -72,7 +72,7 @@ describe("catalog ACs", () => {
     );
     expect(r[0]).toMatchObject({ owner_name: "Anand", flag_owned_by_others: true, status: "Available" });
     const { assetValue } = await import("@/lib/services/reports");
-    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1 };
+    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1, employeeId: null, mustChangePassword: false };
     const av = await assetValue(owner);
     expect(av.items.map((i: { id: string }) => i.id)).not.toContain("MTMH_115");
     expect(av.excludedPersonal.map((i: { id: string }) => i.id)).toContain("MTMH_115");
@@ -152,14 +152,14 @@ describe("loans / lost / repair ACs on imported data", () => {
   });
   it("AC-LOAN-02: legacy loan of MTMH_126 to Purushotham is open on his profile", async () => {
     const { personProfile } = await import("@/lib/services/loans");
-    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1 };
+    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1, employeeId: null, mustChangePassword: false };
     const d = await personProfile(owner, await personId("Purushotham"));
     const open = d!.loans.filter((l) => l.status === "Open");
     expect(open.some((l) => l.items.includes("MTMH_126") && l.legacy)).toBe(true);
   });
   it("AC-LOAN-03: Chiru shows the returned MTMH_103 loan and the MTMH_148 holding", async () => {
     const { personProfile } = await import("@/lib/services/loans");
-    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1 };
+    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1, employeeId: null, mustChangePassword: false };
     const d = await personProfile(owner, await personId("Chiru"));
     expect(d!.loans.some((l) => l.items.includes("MTMH_103") && l.status === "Returned")).toBe(true);
     expect(d!.holdings.some((h) => h.item_id === "MTMH_148")).toBe(true);
@@ -214,7 +214,7 @@ describe("loans / lost / repair ACs on imported data", () => {
 
 describe("check-out ACs on imported IDs", () => {
   it("AC-CHK-01/02: MTMH_103 needs a photo; then a second check-out is blocked", async () => {
-    await expect(as(U.team).wf("checkout", { item_id: "MTMH_103", condition_out: "Good" })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
+    await expect(as(U.team).wf("checkout", { item_id: "MTMH_103", condition_out: "Good", photo_ids: [] })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
     const ph = await photo(U.team, "MTMH_103", "Check-out");
     await as(U.team).wf("checkout", { item_id: "MTMH_103", condition_out: "Good", photo_ids: [ph] });
     expect((await svc("select status from items where id='MTMH_103'"))[0].status).toBe("Checked out");

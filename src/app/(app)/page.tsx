@@ -83,7 +83,6 @@ export default async function Dashboard() {
     ).rows as { id: string; status: string; checked_out_at: string | null; checked_in_at: string | null; borrower: string; ids: string | null }[],
   }));
   const overdue = open.filter((l) => l.status === "Overdue");
-  const legacy = open.filter((l) => l.legacy);
 
   // testId keeps the original tile-<label> ids stable (AC-RPT-01 e2e)
   type Kpi = { label: string; testId: string; v: number; href: string; icon: LucideIcon; tone: "brand" | "ok" | "warn" | "bad" | "muted"; alert?: boolean; admin?: boolean };
@@ -266,7 +265,6 @@ export default async function Dashboard() {
             {[
               ["Open loans", open.length, "/loans", "var(--color-ink)"],
               ["Overdue", overdue.length, "/items?view=overdue", overdue.length ? "var(--color-bad)" : "var(--color-ink)"],
-              ["Legacy to confirm", legacy.length, "/loans?legacy=1", legacy.length ? "var(--color-warn)" : "var(--color-ink)"],
               ...(isAdmin ? [["Open repairs", extra.repairs.length, "/repairs", extra.repairs.length ? "var(--color-warn)" : "var(--color-ink)"]] : []),
             ].map(([label, v, href, c]) => (
               <Link
@@ -334,19 +332,9 @@ export default async function Dashboard() {
                     {l.items}
                   </Link>
                   <span className="muted">— {l.borrower_name}</span> <Badge v={l.status} />
-                  {l.legacy && (
-                    <span className="badge" style={{ color: "var(--color-warn)" }}>
-                      legacy
-                    </span>
-                  )}
                 </li>
               ))}
             </ul>
-          )}
-          {legacy.length > 0 && (
-            <p className="mt-4 border-t border-[var(--color-line)] pt-3 text-sm">
-              <Link href="/loans?legacy=1">{legacy.length} legacy loan(s) from the sheet to confirm</Link>
-            </p>
           )}
         </Section>
         {isAdmin && (

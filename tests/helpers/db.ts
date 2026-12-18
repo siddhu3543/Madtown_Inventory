@@ -45,9 +45,42 @@ export function deskDefaults(name: string, payload: unknown): unknown {
   return p;
 }
 
+/**
+ * A photo is mandatory for every check-out and check-in (2026-12-18). Tests that are not about the
+ * photo rule simply omit `photo_ids`; this fills in a photo for the relevant item(s) so they still pass.
+ * A test that DOES exercise the rule passes `photo_ids` explicitly (even `[]`), which is left untouched.
+ * The photos are inserted in their own committed transaction BEFORE the workflow runs, so a workflow
+ * under test (e.g. a concurrency race) sees exactly the same conditions it did before photos were universal.
+ */
+async function withAutoPhoto(u: SeededUser, name: string, payload: unknown): Promise<unknown> {
+  if (!payload || typeof payload !== "object") return payload;
+  const p = payload as Record<string, unknown>;
+  if ((name !== "checkout" && name !== "checkin") || "photo_ids" in p) return payload;
+  const kind = name === "checkout" ? "Check-out" : "Check-in";
+  const ids = await withUser(u.id, async (c) => {
+    let itemIds: string[] = [];
+    if (p.item_id) itemIds = [String(p.item_id)];
+    else if (p.kit_id) itemIds = (await c.query("select item_id from kit_items where kit_id = $1", [p.kit_id])).rows.map((r) => r.item_id as string);
+    else if (p.loan_id) itemIds = (await c.query("select item_id from loan_lines where loan_id = $1", [p.loan_id])).rows.map((r) => r.item_id as string);
+    const out: string[] = [];
+    for (const it of itemIds) {
+      const r = await c.query(
+        "insert into photos(item_id, kind, provider, provider_file_id, taken_by, upload_state) values ($1, $2, 'local', 'test', auth.uid(), 'uploaded') returning id",
+        [it, kind],
+      );
+      out.push(r.rows[0].id);
+    }
+    return out;
+  });
+  return ids.length ? { ...p, photo_ids: ids } : payload;
+}
+
 export function as(u: SeededUser) {
   return {
-    wf: <T = Record<string, unknown>>(name: string, payload: unknown) => withUser(u.id, (c) => callWorkflow<T>(c, name, deskDefaults(name, payload))),
+    wf: async <T = Record<string, unknown>>(name: string, payload: unknown) => {
+      const withPhoto = await withAutoPhoto(u, name, payload);
+      return withUser(u.id, (c) => callWorkflow<T>(c, name, deskDefaults(name, withPhoto)));
+    },
     q: <T = Record<string, unknown>>(sql: string, params: unknown[] = []) => withUser(u.id, async (c) => (await c.query(sql, params)).rows as T[]),
   };
 }

@@ -55,6 +55,11 @@ export function Badge({ v, title }: { v: string | null | undefined; title?: stri
     </span>
   );
 }
+/** The value "Bad condition" is kept in the database, but shown to users as just "Bad". */
+export function conditionLabel(v: string | null | undefined): string {
+  return v === "Bad condition" ? "Bad" : (v ?? "");
+}
+
 export function Cond({ v }: { v: string | null | undefined }) {
   if (!v)
     return (
@@ -67,7 +72,7 @@ export function Cond({ v }: { v: string | null | undefined }) {
       className="badge badge-plain whitespace-nowrap"
       style={{ color: v === "Bad condition" ? "var(--color-bad)" : v === "Good" || v === "New" ? "var(--color-ok)" : "var(--color-warn)" }}
     >
-      {v}
+      {conditionLabel(v)}
     </span>
   );
 }

@@ -5,7 +5,7 @@ import { getLoan } from "@/lib/services/loans";
 import { lookups } from "@/lib/services/items";
 import { withUser } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { PageHeader, Section, Badge, Cond, KV, ItemLink, Flag, Empty } from "@/components/ui";
+import { PageHeader, Section, Badge, Cond, conditionLabel, KV, ItemLink, Flag, Empty } from "@/components/ui";
 import { Thumb } from "@/components/Thumb";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { PhotoCapture } from "@/components/PhotoCapture";
@@ -52,8 +52,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
         title={`Loan: ${loan.kit_name ? `${loan.kit_id} ${loan.kit_name}` : lines.map((l) => l.item_id).join(", ")}`}
         sub={
           <>
-            <Badge v={loan.status} /> {loan.legacy && <Flag>legacy loan from sheet — to verify</Flag>}{" "}
-            {pending > 0 && <Flag tone="bad">evidence incomplete ({pending} photo upload(s) pending)</Flag>}
+            <Badge v={loan.status} /> {pending > 0 && <Flag tone="bad">evidence incomplete ({pending} photo upload(s) pending)</Flag>}
           </>
         }
       />
@@ -87,16 +86,16 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
             rows={[
               [
                 "Borrower",
-                <Link key="b" href={`/people/${loan.borrower_person_id}`} data-testid="borrower-name">
+                <span key="b" data-testid="borrower-name">
                   {loan.borrower_name}
-                </Link>,
+                </span>,
               ],
               ["Purpose / project", loan.purpose_or_project],
-              ["Checked out", loan.checked_out_at ? `${fmtDateTime(loan.checked_out_at)}${loan.out_by_name ? ` by ${loan.out_by_name}` : ""}` : "unknown (legacy)"],
+              ["Checked out", loan.checked_out_at ? `${fmtDateTime(loan.checked_out_at)}${loan.out_by_name ? ` by ${loan.out_by_name}` : ""}` : "unknown"],
               [
                 "Due",
                 <span key="d" data-testid="due-at">
-                  {loan.due_at ? fmtDateTime(loan.due_at) : "no due date (legacy, to confirm)"}
+                  {loan.due_at ? fmtDateTime(loan.due_at) : "no due date"}
                 </span>,
               ],
               [
@@ -275,7 +274,9 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
                   Check the item and choose…
                 </option>
                 {lk.conditions.map((c) => (
-                  <option key={c.name}>{c.name}</option>
+                  <option key={c.name} value={c.name}>
+                    {conditionLabel(c.name)}
+                  </option>
                 ))}
               </select>
             </label>

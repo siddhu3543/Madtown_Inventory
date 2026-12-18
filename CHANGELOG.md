@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — desk, Employee ID login, kits, mandatory photos (18 Dec 2026)
+Migration `20261218000100_employee_id_login_and_conditions.sql` (additive; apply to Supabase before this ships).
+- **Dedicated "Check in / out" tab.** A new desk screen (`/desk`) is the one place to scan or look up an item and check
+  it out or in, instead of going through Items. Open loans are listed there for one-tap returns.
+- **Login by Employee ID.** Email sign-in is replaced by Employee ID + password. Admins add a user with just a name,
+  Employee ID and role; everyone starts with the default password `Madtown@123` and is forced to set their own on first
+  login (`/change-password`). No invite email is sent (so Supabase's email rate limit no longer blocks adding users).
+  Removing a user revokes their access immediately. Each account keeps a backing `@madtown.in` email internally.
+- **People → Users.** The standalone People tab is removed; borrowers are added at the desk during check-out. Records
+  that Orders and Repairs rely on are kept.
+- **Unsorted and Walkthrough removed** from the app (menu and pages). The importer still accepts a "Not yet sorted" tab.
+- **Loans: no "legacy" and no approval.** The "legacy / to confirm" flag and tab are gone from the dashboard and loan
+  screens; there is no approval step for a loan.
+- **A photo is mandatory for every check-out and every check-in**, for all item types, and the capture button opens the
+  device camera. Enforced in the database. Offline actions record a deferred photo and sync when back online.
+- **Check-in** asks condition (Good / Average / Bad), a Yes/No damage question, and remarks — all required.
+- **Kits** are presented as a first-class feature: a group of items that go out and come back as one unit, with a
+  contents checklist, each item keeping its own ID. Admins create a kit and add or remove its items.
+
 ## Unreleased — two roles, photo uploads, mandatory borrower details (24 Nov 2026)
 - **Roles: Admin and Staff only.** Owner and Manager become Admin; Team member and Read-only become Staff (migration
   `20261124000100_admin_staff_roles.sql` converts existing accounts). Admin sees and does everything. Staff run the desk:

@@ -19,7 +19,7 @@ export default async function Kits() {
   );
   return (
     <>
-      <PageHeader title="Kits" phase={2} sub="Named bundles checked out together, with a contents checklist. Each part keeps its own ID." />
+      <PageHeader title="Kits" sub="A group of items that go out together as one unit, with a contents checklist. Each item keeps its own ID." />
       {kits.length ? (
         <ul className="flex flex-col gap-2">
           {kits.map((k) => (
@@ -35,7 +35,7 @@ export default async function Kits() {
           ))}
         </ul>
       ) : (
-        <Empty>No kits yet. Which bundles exist is open question OQ-N-04.</Empty>
+        <Empty>No kits yet. Create one below, then add the items that belong to it.</Empty>
       )}
       {can.editItems(u) && (
         <div className="card mt-4 p-4">

@@ -40,7 +40,7 @@ describe("check-out / check-in (FR-CHK)", () => {
   });
 
   it("blocks Camera check-out without photo, then succeeds with one (AC-CHK-01 pattern)", async () => {
-    await expect(as(U.team).wf("checkout", { item_id: cam, condition_out: "Good" })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
+    await expect(as(U.team).wf("checkout", { item_id: cam, condition_out: "Good", photo_ids: [] })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
     const ph = await photo(U.team, cam, "Check-out");
     // the due date is mandatory now (2026-11-24); the form pre-fills the type default (2 days for Camera, FR-CHK-002)
     await expect(as(U.team).wf("checkout", { item_id: cam, condition_out: "Good", photo_ids: [ph], due_at: null })).rejects.toMatchObject({ code: "DUE_REQUIRED" });
@@ -68,7 +68,7 @@ describe("check-out / check-in (FR-CHK)", () => {
 
   it("check-in worse condition flags prompt and can create linked repair (FR-CHK-005, AC-CHK-04)", async () => {
     const loan = (await svc<{ id: string }>("select l.id from loans l join loan_lines ll on ll.loan_id=l.id where ll.item_id=$1 and ll.active", [cam]))[0].id;
-    await expect(as(U.team).wf("checkin", { loan_id: loan, condition_in: "Bad condition" })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
+    await expect(as(U.team).wf("checkin", { loan_id: loan, condition_in: "Bad condition", photo_ids: [] })).rejects.toMatchObject({ code: "PHOTO_REQUIRED" });
     const ph = await photo(U.team, cam, "Check-in");
     const r = await as(U.team).wf<{ condition_worse: boolean; repair_ids: string[]; status: string }>("checkin", {
       loan_id: loan,

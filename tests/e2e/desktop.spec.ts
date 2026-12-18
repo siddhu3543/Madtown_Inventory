@@ -119,24 +119,6 @@ test("AC-LST-03: scanning a Lost item offers Mark as found; confirming notifies 
   expect(a).toHaveLength(1);
 });
 
-test("AC-AUD-02: walkthrough over Type Stand records a count for MTMH_126 and shows the variance against stock 4", async ({ page }) => {
-  await login(page, U.manager);
-  await page.goto("/walkthrough");
-  await page.getByTestId("scope-kind").selectOption("Type");
-  await page.getByTestId("scope-value").fill("Stand");
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByTestId("not-scanned")).toContainText("MTMH_126");
-  await page.getByTestId("manual-id").fill("MTMH_126");
-  await page.getByRole("button", { name: "Open" }).click();
-  await page.getByTestId("wt-count").fill("1");
-  await page.getByRole("button", { name: "Save" }).click();
-  const v = page.getByTestId("variance");
-  await expect(v).toContainText("MTMH_126");
-  await expect(v.locator("tr", { hasText: "MTMH_126" })).toContainText("4"); // stock column
-  await page.getByRole("button", { name: "Close walkthrough and send variance report" }).click(); // NTF-014
-  await expect.poll(async () => (await sql("select count(*)::int n from notifications_log where event_code = 'NTF-014'"))[0].n).toBe(1);
-});
-
 test("AC-CON-02: a repair moved through every state shows each step with date and user", async ({ page }) => {
   await login(page, U.manager);
   await page.goto("/items/MTMH_120");
@@ -170,21 +152,14 @@ test("SCR-16/20/21/23 and remaining screens render for a Manager", async ({ page
     ["/reports?tab=repairs", "Reports"],
     ["/reports?tab=utilisation", "Reports"],
     ["/reports?tab=asset", "Reports"],
-    ["/unsorted", "Unsorted items"],
     ["/reservations", "Reservations"],
     ["/repairs", "Repairs and servicing"],
     ["/orders", "Orders"],
     ["/kits", "Kits"],
-    ["/people", "People"],
     ["/loans", "Loans"],
+    ["/desk", "Check in / out"],
   ]) {
     await page.goto(u);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(h);
   }
-  await expect(page.getByTestId("unsorted"))
-    .toBeHidden()
-    .catch(() => {});
-  await page.goto("/unsorted");
-  await expect(page.getByTestId("unsorted")).toContainText("GoPro");
-  await expect(page.getByTestId("unsorted")).toContainText("possible duplicate of");
 });

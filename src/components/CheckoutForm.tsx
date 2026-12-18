@@ -3,6 +3,7 @@ import { useActionState, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { AlertCircle, CloudOff, LogOut, ShieldAlert } from "lucide-react";
 import { PhotoCapture } from "./PhotoCapture";
+import { conditionLabel } from "./ui";
 import { useKeepInput } from "./ActionForm";
 
 type State = { ok?: boolean; error?: string; code?: string } | null;
@@ -162,7 +163,9 @@ export function CheckoutForm(p: Props) {
             Check the item and choose…
           </option>
           {p.conditions.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {conditionLabel(c)}
+            </option>
           ))}
         </select>
       </label>

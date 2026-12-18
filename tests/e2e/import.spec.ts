@@ -8,7 +8,7 @@ async function expectUploadRead(page: import("@playwright/test").Page) {
   await expect(page).toHaveURL(/\/import\/[0-9a-f-]{36}/);
   await expect(page.getByTestId("import-summary")).toContainText("103");
   const h = (await page.getByRole("heading", { level: 1 }).textContent()) ?? "";
-  if (/failed/.test(h)) await expect(page.getByText(/Replace stopped — nothing was deleted\. .*loans made in the app/)).toBeVisible();
+  if (/failed/.test(h)) await expect(page.getByText(/Replace stopped — nothing was deleted\./)).toBeVisible();
   else expect(h).toContain("succeeded");
 }
 test("SCR-13: developer can dry-run the import and read the per-row report; cannot apply", async ({ page }) => {

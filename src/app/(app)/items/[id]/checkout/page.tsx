@@ -60,7 +60,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ id: s
             label: `${it.id} ${it.name}`,
             counted: it.quantity_mode === "Counted",
             available: it.available_qty,
-            photoRequired: it.checkout_photo_required,
+            photoRequired: true,
             photoItems: [{ id: it.id, type: it.type }],
           }}
           people={people}

@@ -11,7 +11,7 @@ test.describe.serial("check-out / check-in on a phone (AC-CHK-01, 02, 04; FR-QR-
     // nothing is pre-filled for the borrower any more: the browser stops an empty form
     await page.getByTestId("checkout-submit").click();
     await expect(page.getByTestId("checked-out")).toHaveCount(0);
-    await fillCheckout(page, { borrower: "Test Team Member (me)" });
+    await fillCheckout(page, { borrower: "Test Team Member (me)", photo: false });
     await page.getByTestId("checkout-submit").click();
     await expect(page.getByTestId("form-error")).toContainText("needs at least one check-out photo");
     await page.getByTestId("photo-input-Check-out").setInputFiles(PHOTO);
@@ -27,7 +27,6 @@ test.describe.serial("check-out / check-in on a phone (AC-CHK-01, 02, 04; FR-QR-
     await login(page, U.manager);
     await page.goto("/items/MTMH_103/checkout");
     await fillCheckout(page, { borrower: "Anand (me)" });
-    await page.getByTestId("photo-input-Check-out").setInputFiles(PHOTO);
     await page.waitForTimeout(500);
     await page.getByTestId("checkout-submit").click();
     await expect(page.getByTestId("form-error")).toContainText("already checked out");
@@ -39,7 +38,6 @@ test.describe.serial("check-out / check-in on a phone (AC-CHK-01, 02, 04; FR-QR-
     await expect(page.getByTestId("primary-action")).toHaveText("Check in");
     await page.getByTestId("primary-action").click();
     await fillCheckin(page, { condition: "Bad condition", notes: "Returned with a cracked hood" });
-    await page.getByTestId("photo-input-Check-in").setInputFiles(PHOTO);
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page.getByTestId("checked-in")).toBeVisible();

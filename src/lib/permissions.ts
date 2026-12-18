@@ -28,9 +28,6 @@ export const can = {
   approveBuy: admin,
   orders: admin,
   viewOrders: admin,
-  walkthrough: admin,
-  walkthroughAssist: admin,
-  applyCorrections: admin,
   globalAudit: admin,
   itemAudit: admin,
   settings: admin,
@@ -39,8 +36,6 @@ export const can = {
   reservations: admin,
   reports: admin,
   lostAndFound: admin,
-  people: admin,
   importReview: (u: U) => admin(u) || u.isDeveloper,
-  unsorted: (u: U) => admin(u) || u.isDeveloper,
   finance: (u: U) => admin(u) && u.financeVisible,
 };

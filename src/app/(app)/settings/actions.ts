@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { withUser, callWorkflow } from "@/lib/db";
 import { act, str, num, bool, type ActionState } from "@/lib/actions";
 import { provisionAuthUser } from "@/lib/auth/provision";
+import { DEFAULT_PASSWORD } from "@/lib/auth/defaults";
 import { AppError } from "@/lib/errors";
 import { runMirror } from "@/lib/services/mirror";
 
@@ -69,26 +70,41 @@ function role(fd: FormData) {
   if (!ROLES.includes(r)) throw new AppError("BAD_ROLE", "Role must be Admin or Staff");
   return r;
 }
-/** Users and roles (SCR-22). Admin only. Two roles: Admin (everything) and Staff (check-out / check-in desk). */
+/** Turn an Employee ID into the backing @madtown.in email Supabase uses underneath. */
+function emailForEmployee(employeeId: string): string {
+  const slug = employeeId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ".")
+    .replace(/^\.+|\.+$/g, "");
+  if (!slug) throw new AppError("BAD_EMPLOYEE_ID", "Enter a valid Employee ID (letters and numbers)");
+  return `${slug}@madtown.in`;
+}
+
+/** Users and roles (SCR-22). Admin only. Two roles: Admin (everything) and Staff (check-out / check-in desk).
+ *  New users sign in with their Employee ID and the default password, then must set their own password. */
 export async function addUser(_: ActionState, fd: FormData): Promise<ActionState> {
   return act(async () => {
     const u = await owner();
-    const email = str(fd, "email").toLowerCase();
-    const authId = await provisionAuthUser(email, str(fd, "password") || null);
+    const employeeId = str(fd, "employee_id").trim().toUpperCase();
+    if (!employeeId) throw new AppError("BAD_EMPLOYEE_ID", "Employee ID is required");
+    const email = emailForEmployee(employeeId);
+    const authId = await provisionAuthUser(email, DEFAULT_PASSWORD);
     await withUser(u.id, async (c) => {
       const p = await c.query(`insert into people(name, person_type) values ($1, 'Staff') on conflict (lower(name)) do update set name = excluded.name returning id`, [
         str(fd, "name"),
       ]);
-      await c.query(`insert into users(id, person_id, login_email, role, is_developer, finance_access) values ($1,$2,$3,$4,$5,$6)`, [
+      await c.query(`insert into users(id, person_id, login_email, employee_id, must_change_password, role, is_developer, finance_access) values ($1,$2,$3,$4,true,$5,$6,$7)`, [
         authId,
         p.rows[0].id,
         email,
+        employeeId,
         role(fd),
         bool(fd, "developer"),
         "default",
       ]);
     });
-    return { message: `Login created for ${email}.`, revalidate: ["/settings"] };
+    return { message: `User ${employeeId} added. They sign in with the default password and set their own on first login.`, revalidate: ["/settings"] };
   });
 }
 export async function updateUser(_: ActionState, fd: FormData): Promise<ActionState> {

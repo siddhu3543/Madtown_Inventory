@@ -111,8 +111,8 @@ describe("FR-AUD-006/008 walkthrough bulk Missing and last audited", () => {
 describe("FR-RPT-003/004/005/007 reports run and hide cost from Team members", () => {
   it("loans by person/project, repairs, utilisation, pick list", async () => {
     const { loansReport, repairsReport, utilisation, pickList, assetValue } = await import("@/lib/services/reports");
-    const team = { ...U.team, role: "Staff" as const, isDeveloper: false, financeVisible: false, sessionVersion: 1 };
-    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1 };
+    const team = { ...U.team, role: "Staff" as const, isDeveloper: false, financeVisible: false, sessionVersion: 1, employeeId: null, mustChangePassword: false };
+    const owner = { ...U.owner, role: "Admin" as const, isDeveloper: false, financeVisible: true, sessionVersion: 1, employeeId: null, mustChangePassword: false };
     const lr = await loansReport(owner, "2000-01-01", "2100-01-01");
     expect(lr.byPerson.length).toBeGreaterThan(0);
     const rr = await repairsReport(team);

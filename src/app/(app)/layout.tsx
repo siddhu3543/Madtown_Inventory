@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { ScanLine, Search } from "lucide-react";
 import { requireUser } from "@/lib/auth";
 import { navGroups, Nav } from "@/components/Nav";
@@ -13,6 +14,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
+  // First login with the default password: everything is gated behind choosing a new one.
+  if (user.mustChangePassword) redirect("/change-password");
   const staging = env.appEnv !== "production";
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[var(--sidebar-w)_minmax(0,1fr)]">

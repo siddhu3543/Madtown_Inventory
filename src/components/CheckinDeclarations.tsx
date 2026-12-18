@@ -70,7 +70,7 @@ export function CheckinDeclarations({ lines }: { lines: Line[] }) {
       </fieldset>
       <label className="field">
         <span>
-          Return notes <Req /> <span className="muted font-normal">— what the borrower said; write “No issues” if nothing</span>
+          Remarks <Req /> <span className="muted font-normal">— what the borrower said; write “No issues” if nothing</span>
         </span>
         <textarea name="notes" className="input" rows={2} required data-testid="checkin-notes" />
       </label>

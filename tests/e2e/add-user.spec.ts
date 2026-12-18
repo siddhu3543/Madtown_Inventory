@@ -1,31 +1,39 @@
 import { test, expect } from "@playwright/test";
-import { login, logout, U, sql } from "./helpers";
+import { login, U, sql } from "./helpers";
 
-// Settings > Users > Add login: an Admin creates a Staff login with a temporary
-// password (no email), and that person can sign in and sees the Staff desk only.
-test("SCR-22: an Admin adds a Staff login with a password and it works", async ({ page }) => {
-  const email = "shalini.e2e@madtown.in";
-  const pw = "temp-pass-12345";
-  await sql("delete from users where login_email = $1", [email]);
+// Settings > Users > Add user: an Admin creates a Staff login with just a name, Employee ID and role.
+// The new user signs in with the default password, is forced to set a new one, then sees the Staff desk only.
+test("SCR-22: an Admin adds a Staff user by Employee ID, who then sets their own password", async ({ page }) => {
+  const empId = "MT900";
+  const email = "mt900@madtown.in";
+  await sql("delete from users where employee_id = $1 or login_email = $2", [empId, email]);
 
   await login(page, U.owner);
   await page.goto("/settings");
-  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add login" }) });
-  await form.getByPlaceholder("Name", { exact: true }).fill("Shalini");
-  await form.getByPlaceholder("name@madtown.in").fill(email);
+  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add user" }) });
+  await form.getByPlaceholder("Full name").fill("Shalini");
+  await form.getByPlaceholder("Employee ID").fill(empId);
   await form.getByRole("combobox").selectOption("Staff");
-  await form.getByPlaceholder(/Temporary password/).fill(pw);
-  await form.getByRole("button", { name: "Add login" }).click();
+  await form.getByRole("button", { name: "Add user" }).click();
 
-  await expect(page.getByTestId("form-ok")).toContainText(email);
-  await expect(page.getByTestId("users-table").locator("tr", { hasText: email })).toContainText("Staff");
+  await expect(page.getByTestId("form-ok")).toContainText(empId);
+  await expect(page.getByTestId("users-table").locator("tr", { hasText: empId })).toContainText("Staff");
 
-  // the new person can sign in with that password, with no email step
-  await logout(page);
-  await login(page, email, pw);
-  // Staff cannot reach the Admin-only Settings page
+  // The new user signs in with the default password and is forced to set a new one.
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByLabel("Employee ID").fill(empId);
+  await page.getByLabel("Password").fill("Madtown@123");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/change-password/);
+  await page.getByLabel("New password", { exact: true }).fill("shalini-new-pass");
+  await page.getByLabel("Confirm new password").fill("shalini-new-pass");
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByTestId("scan-button")).toBeVisible();
+
+  // Staff cannot reach the Admin-only Settings page.
   await page.goto("/settings");
   await expect(page).toHaveURL(/\/forbidden/);
 
-  await sql("delete from users where login_email = $1", [email]);
+  await sql("delete from users where employee_id = $1", [empId]);
 });

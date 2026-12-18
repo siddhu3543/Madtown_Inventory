@@ -16,7 +16,7 @@ export function parseScan(text: string): { kind: "item" | "kit"; id: string } | 
 }
 
 /** SCR-03 / FR-QR-002: camera view; FR-QR-006 manual fallback; NFR-013 works from cached index offline. */
-export function Scanner({ walkthroughId }: { walkthroughId?: string } = {}) {
+export function Scanner() {
   const router = useRouter();
   const video = useRef<HTMLVideoElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -42,7 +42,7 @@ export function Scanner({ walkthroughId }: { walkthroughId?: string } = {}) {
           if (!p || done.current) return;
           done.current = true;
           if (navigator.vibrate) navigator.vibrate(60);
-          router.push(walkthroughId ? `/walkthrough/${walkthroughId}?item=${p.id}#scan` : p.kind === "kit" ? `/kits/${p.id}?scanned=1` : `/items/${p.id}?scanned=1`);
+          router.push(p.kind === "kit" ? `/kits/${p.id}?scanned=1` : `/items/${p.id}?scanned=1`);
         };
         const BD = (window as unknown as { BarcodeDetector?: new (o: object) => { detect: (v: HTMLVideoElement) => Promise<{ rawValue: string }[]> } }).BarcodeDetector;
         if (BD) {
@@ -77,7 +77,7 @@ export function Scanner({ walkthroughId }: { walkthroughId?: string } = {}) {
       }
     })();
     return () => stop();
-  }, [active, router, walkthroughId]);
+  }, [active, router]);
 
   const ql = q.trim().toLowerCase();
   const matches = ql
@@ -88,7 +88,7 @@ export function Scanner({ walkthroughId }: { walkthroughId?: string } = {}) {
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const p = parseScan(q) ?? (/^\d{3,}$/.test(q.trim()) ? { kind: "item" as const, id: `MTMH_${q.trim()}` } : null);
-    const dest = (id: string, kit = false) => (walkthroughId ? `/walkthrough/${walkthroughId}?item=${id}#scan` : kit ? `/kits/${id}` : `/items/${id}`);
+    const dest = (id: string, kit = false) => (kit ? `/kits/${id}` : `/items/${id}`);
     if (p) router.push(dest(p.id, p.kind === "kit"));
     else if (matches[0]) router.push(dest(matches[0].id));
   }
@@ -144,7 +144,7 @@ export function Scanner({ walkthroughId }: { walkthroughId?: string } = {}) {
           <ul className="flex flex-col divide-y divide-[var(--color-line)] rounded-lg border border-[var(--color-line)]" data-testid="manual-matches">
             {matches.map((m) => (
               <li key={m.id} className="px-3 py-2.5">
-                <a href={walkthroughId ? `/walkthrough/${walkthroughId}?item=${m.id}#scan` : `/items/${m.id}`} className="font-semibold">
+                <a href={`/items/${m.id}`} className="font-semibold">
                   {m.id} · {m.name}
                 </a>{" "}
                 <span className="muted block text-sm">

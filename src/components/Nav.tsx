@@ -10,14 +10,19 @@ type G = { label: string; links: L[] };
  * Staff see only the desk (dashboard, items, kits, loans); every other link is Admin-only (`show`).
  */
 const GROUPS: G[] = [
-  { label: "Overview", links: [{ href: "/", label: "Dashboard", icon: "dashboard" }] },
+  {
+    label: "Overview",
+    links: [
+      { href: "/", label: "Dashboard", icon: "dashboard" },
+      { href: "/desk", label: "Check in / out", icon: "loans" },
+    ],
+  },
   {
     label: "Inventory",
     links: [
       { href: "/items", label: "Items", icon: "items" },
-      { href: "/kits", label: "Kits", icon: "kits", phase: 2 },
+      { href: "/kits", label: "Kits", icon: "kits" },
       { href: "/labels", label: "Labels", icon: "labels", show: (u) => can.labels(u) },
-      { href: "/unsorted", label: "Unsorted", icon: "unsorted", show: (u) => can.unsorted(u) },
       { href: "/lost", label: "Lost & found", icon: "lost", show: (u) => can.lostAndFound(u) },
     ],
   },
@@ -25,10 +30,8 @@ const GROUPS: G[] = [
     label: "Operations",
     links: [
       { href: "/loans", label: "Loans", icon: "loans" },
-      { href: "/people", label: "People", icon: "people", show: (u) => can.people(u) },
       { href: "/reservations", label: "Reservations", icon: "reservations", phase: 2, show: (u) => can.reservations(u) },
       { href: "/repairs", label: "Repairs", icon: "repairs", phase: 2, show: (u) => can.repairs(u) },
-      { href: "/walkthrough", label: "Walkthrough", icon: "walkthrough", phase: 2, show: (u) => can.walkthrough(u) },
     ],
   },
   {
