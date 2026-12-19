@@ -5,10 +5,12 @@ import { getLoan } from "@/lib/services/loans";
 import { lookups } from "@/lib/services/items";
 import { withUser } from "@/lib/db";
 import { can } from "@/lib/permissions";
-import { PageHeader, Section, Badge, Cond, KV, ItemLink, Flag, Empty } from "@/components/ui";
+import { PageHeader, Section, Badge, Cond, conditionLabel, KV, ItemLink, Flag, Empty } from "@/components/ui";
 import { Thumb } from "@/components/Thumb";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import { PhotoCapture } from "@/components/PhotoCapture";
+import { CheckinDeclarations } from "@/components/CheckinDeclarations";
+import { Req } from "@/components/CheckoutForm";
 import { fmtDateTime, toIstInput } from "@/lib/format";
 import * as A from "./actions";
 
@@ -50,8 +52,7 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
         title={`Loan: ${loan.kit_name ? `${loan.kit_id} ${loan.kit_name}` : lines.map((l) => l.item_id).join(", ")}`}
         sub={
           <>
-            <Badge v={loan.status} /> {loan.legacy && <Flag>legacy loan from sheet — to verify</Flag>}{" "}
-            {pending > 0 && <Flag tone="bad">evidence incomplete ({pending} photo upload(s) pending)</Flag>}
+            <Badge v={loan.status} /> {pending > 0 && <Flag tone="bad">evidence incomplete ({pending} photo upload(s) pending)</Flag>}
           </>
         }
       />
@@ -85,16 +86,16 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
             rows={[
               [
                 "Borrower",
-                <Link key="b" href={`/people/${loan.borrower_person_id}`} data-testid="borrower-name">
+                <span key="b" data-testid="borrower-name">
                   {loan.borrower_name}
-                </Link>,
+                </span>,
               ],
               ["Purpose / project", loan.purpose_or_project],
-              ["Checked out", loan.checked_out_at ? `${fmtDateTime(loan.checked_out_at)}${loan.out_by_name ? ` by ${loan.out_by_name}` : ""}` : "unknown (legacy)"],
+              ["Checked out", loan.checked_out_at ? `${fmtDateTime(loan.checked_out_at)}${loan.out_by_name ? ` by ${loan.out_by_name}` : ""}` : "unknown"],
               [
                 "Due",
                 <span key="d" data-testid="due-at">
-                  {loan.due_at ? fmtDateTime(loan.due_at) : "no due date (legacy, to confirm)"}
+                  {loan.due_at ? fmtDateTime(loan.due_at) : "no due date"}
                 </span>,
               ],
               [
@@ -264,48 +265,34 @@ export default async function LoanPage({ params, searchParams }: { params: Promi
               </label>
             )}
             <label className="field">
-              <span>Condition at check-in</span>
-              <select name="condition_in" className="input" defaultValue={loan.condition_out ?? "Good"} data-testid="condition-in">
+              <span>
+                Condition at check-in <Req />
+                {loan.condition_out && <span className="muted font-normal"> — at check-out: {loan.condition_out}</span>}
+              </span>
+              <select name="condition_in" className="input" defaultValue="" required data-testid="condition-in">
+                <option value="" disabled>
+                  Check the item and choose…
+                </option>
                 {lk.conditions.map((c) => (
-                  <option key={c.name}>{c.name}</option>
+                  <option key={c.name} value={c.name}>
+                    {conditionLabel(c.name)}
+                  </option>
                 ))}
               </select>
             </label>
             {outstanding.map((l) => (
               <PhotoCapture key={l.id} itemId={l.item_id} kind="Check-in" required={!!photoReq(l.type)} label={`Check-in photo of ${l.item_id}`} />
             ))}
-            <fieldset className="card p-3">
-              <legend className="font-semibold">Accessories / missing parts</legend>
-              <p className="muted text-sm">Confirm chargers, cables, caps and cases are back. If something is missing, record it:</p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <select name="missing_item_id" className="input">
-                  {lines.map((l) => (
-                    <option key={l.id} value={l.item_id}>
-                      {l.item_id} {l.name}
-                    </option>
-                  ))}
-                </select>
-                <input name="missing_description" className="input" placeholder="e.g. charging cable missing" />
-              </div>
-            </fieldset>
-            <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" name="damage" data-testid="damage" /> Damage reported — open a repair (status becomes In repair)
-            </label>
+            <CheckinDeclarations lines={lines.map((l) => ({ item_id: l.item_id, name: l.name }))} />
             <label className="field">
-              <span>Damage / notes</span>
-              <textarea name="damage_description" className="input" rows={2} />
-            </label>
-            <label className="field">
-              <span>Notes</span>
-              <input name="notes" className="input" />
-            </label>
-            <label className="field">
-              <span>If anything is lost: where last seen</span>
-              <input name="lost_place" className="input" />
+              <span>
+                If anything is lost: where it was last seen <span className="muted font-normal">(required when a Lost quantity is entered)</span>
+              </span>
+              <input name="lost_place" className="input" data-testid="lost-place" />
             </label>
             {can.override(u) && (
               <details>
-                <summary className="cursor-pointer font-semibold">Back-date this check-in (Manager)</summary>
+                <summary className="cursor-pointer font-semibold">Back-date this check-in (Admin)</summary>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
                   <label className="field">
                     <span>Returned at (IST)</span>

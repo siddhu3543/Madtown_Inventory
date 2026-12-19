@@ -1,15 +1,20 @@
 import { requireUser } from "@/lib/auth";
+import { DEFAULT_PASSWORD } from "@/lib/auth/defaults";
 import { withUser } from "@/lib/db";
 import { env } from "@/lib/env";
 import { PageHeader, Section, Badge, Flag } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/ActionForm";
 import * as A from "./actions";
 import { fmtDateTime } from "@/lib/format";
+import { resolveStorageProvider } from "@/lib/adapters/storage";
+
+const ROLES = ["Staff", "Admin"] as const;
 export const metadata = { title: "Settings" };
 
-/** SCR-22: Types, subtypes, default loan periods, reminder rules, mandatory photo rules, users and roles; Owner only */
+/** SCR-22: Types, subtypes, default loan periods, reminder rules, mandatory photo rules, users and roles; Admin only */
 export default async function Settings({ searchParams }: { searchParams: Promise<{ offboarded?: string }> }) {
-  const u = await requireUser(["Owner"]);
+  const u = await requireUser(["Admin"]);
+  const photoStore = resolveStorageProvider();
   const sp = await searchParams;
   const d = await withUser(u.id, async (c) => ({
     types: (await c.query("select * from item_types order by status, sort, name")).rows,
@@ -29,19 +34,23 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           Access revoked for {sp.offboarded}. Their open sessions stop working on the next request. Follow the offboarding checklist in docs/OFFBOARDING.md.
         </p>
       )}
-      <PageHeader title="Settings" sub="Owner only. Defaults marked “to confirm” come from the spec's open questions (docs/OPEN_QUESTIONS.md)." />
+      <PageHeader title="Settings" sub="Admins only. Defaults marked “to confirm” come from the spec's open questions (docs/OPEN_QUESTIONS.md)." />
       <Section title="Types: default loan period and photo rules (FR-CHK-002/003, FR-CON-006)">
         <div className="overflow-x-auto">
           <table className="tbl text-sm">
             <thead>
               <tr>
-                <th>Type</th>
-                <th>Loan days</th>
-                <th>Confirmed</th>
-                <th>Photo out</th>
-                <th>Photo in</th>
-                <th>Service every (days)</th>
-                <th />
+                <th colSpan={7}>
+                  <div className="grid grid-cols-[8rem_5rem_5rem_5rem_5rem_6rem_auto] items-center gap-2">
+                    <span>Type</span>
+                    <span>Loan days</span>
+                    <span className="text-center">Confirmed</span>
+                    <span className="text-center">Photo out</span>
+                    <span className="text-center">Photo in</span>
+                    <span>Service (days)</span>
+                    <span />
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -54,11 +63,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                         <input type="hidden" name="name" value={t.name} />
                         <b>{t.name}</b>
                         <input name="default_loan_days" type="number" min={1} className="input" defaultValue={t.default_loan_days ?? ""} />
-                        <input type="checkbox" name="confirmed" defaultChecked={t.loan_days_confirmed} />
-                        <input type="checkbox" name="out_photo" defaultChecked={t.checkout_photo_required} />
-                        <input type="checkbox" name="in_photo" defaultChecked={t.checkin_photo_required} />
+                        <input type="checkbox" name="confirmed" defaultChecked={t.loan_days_confirmed} className="justify-self-center" />
+                        <input type="checkbox" name="out_photo" defaultChecked={t.checkout_photo_required} className="justify-self-center" />
+                        <input type="checkbox" name="in_photo" defaultChecked={t.checkin_photo_required} className="justify-self-center" />
                         <input name="service_interval_days" type="number" className="input" defaultValue={t.service_interval_days ?? ""} />
-                        <Submit className="btn btn-sm btn-secondary">Save</Submit>
+                        <Submit className="btn btn-sm btn-secondary justify-self-start">Save</Submit>
                       </ActionForm>
                     </td>
                   </tr>
@@ -151,8 +160,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <thead>
             <tr>
               <th>Name</th>
-              <th>Login</th>
-              <th>Role / finance / developer</th>
+              <th>Employee ID</th>
+              <th>Role / developer</th>
               <th>Last login</th>
               <th />
             </tr>
@@ -164,20 +173,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {x.name}
                   {!x.active && " (deactivated)"}
                 </td>
-                <td>{x.login_email}</td>
+                <td>
+                  <span className="font-medium">{x.employee_id}</span>
+                  {x.must_change_password && <span className="muted block text-xs">must set password</span>}
+                </td>
                 <td>
                   {x.active && x.id !== u.id ? (
                     <ActionForm action={A.updateUser} className="flex flex-wrap gap-1">
                       <input type="hidden" name="id" value={x.id} />
                       <select name="role" className="input w-36" defaultValue={x.role}>
-                        {["Owner", "Manager", "Team member", "Read-only"].map((r) => (
+                        {ROLES.map((r) => (
                           <option key={r}>{r}</option>
                         ))}
-                      </select>
-                      <select name="finance_access" className="input w-36" defaultValue={x.finance_access}>
-                        <option value="default">finance: role default</option>
-                        <option value="on">finance: on</option>
-                        <option value="off">finance: off</option>
                       </select>
                       <label className="flex items-center gap-1">
                         <input type="checkbox" name="developer" defaultChecked={x.is_developer} /> dev
@@ -193,8 +200,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
                   {x.active && x.id !== u.id && (
                     <ActionForm action={A.deactivate}>
                       <input type="hidden" name="id" value={x.id} />
-                      <Submit className="btn btn-sm btn-danger" confirm={`Revoke ${x.login_email} now?`}>
-                        Offboard
+                      <Submit className="btn btn-sm btn-danger" confirm={`Remove ${x.employee_id} now?`}>
+                        Remove
                       </Submit>
                     </ActionForm>
                   )}
@@ -204,23 +211,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           </tbody>
         </table>
         <ActionForm action={A.addUser} className="mt-3 grid gap-2 sm:grid-cols-6" resetOnSuccess>
-          <input name="name" className="input" placeholder="Name" required />
-          <input name="email" type="email" className="input" placeholder="name@madtown.in" required />
+          <input name="name" className="input" placeholder="Full name" required />
+          <input name="employee_id" className="input" placeholder="Employee ID" autoCapitalize="characters" required />
           <select name="role" className="input">
-            {["Team member", "Manager", "Read-only", "Owner"].map((r) => (
+            {ROLES.map((r) => (
               <option key={r}>{r}</option>
             ))}
           </select>
-          {env.authProvider === "local" ? (
-            <input name="password" className="input" placeholder="Temporary password" />
-          ) : (
-            <span className="muted text-sm">An invite email is sent</span>
-          )}
           <label className="flex items-center gap-1">
             <input type="checkbox" name="developer" /> developer
           </label>
-          <Submit>Add login</Submit>
+          <Submit>Add user</Submit>
         </ActionForm>
+        <p className="muted mt-2 text-sm">
+          New users sign in with their Employee ID and the default password <b>{DEFAULT_PASSWORD}</b>, then must set their own password the first time they log in.
+        </p>
         <p className="muted mt-2 text-sm">Add other testers only with Naveen&apos;s approval (A3). Borrowers without login are added under People.</p>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
@@ -302,7 +307,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </Section>
       <Section title="Environment">
         <p className="text-sm">
-          APP_ENV {env.appEnv} · auth {env.authProvider} · storage {env.storageProvider} · email {env.emailProvider}
+          APP_ENV {env.appEnv} · auth {env.authProvider} · storage {photoStore.provider}
+          {photoStore.note ? ` (${photoStore.note})` : ""} · email {env.emailProvider}
           {env.emailSandboxTo ? ` (sandbox → ${env.emailSandboxTo})` : ""} · mirror {env.mirrorProvider} · QR base {env.qrBaseUrl}
         </p>
       </Section>
