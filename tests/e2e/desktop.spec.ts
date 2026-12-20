@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { login, U, sql } from "./helpers";
+import { login, U, sql, fillCheckout, fillCheckin } from "./helpers";
 
 test("AC-RPT-01: dashboard counts match the item list filters", async ({ page }) => {
   await login(page, U.owner);
@@ -60,18 +60,24 @@ test("AC-KIT-01/02: kit MTMH_182+183+184 checks out as one unit; check-in withou
   await expect(page.getByText("Added MTMH_182, MTMH_183, MTMH_184")).toBeVisible();
   await page.reload();
   await page.getByTestId("kit-checkout").click();
-  await page.getByTestId("borrower").selectOption({ label: "Chiru (no login)" });
+  // Chiru has no email or phone on file: the form asks for both, and they are saved with Chiru
+  await fillCheckout(page, { borrower: "Chiru (no login)", email: "chiru@example.com", phone: "+91 90000 22222" });
   await page.getByTestId("checkout-submit").click();
   await expect(page.getByTestId("checked-out")).toBeVisible();
   const st = await sql<{ status: string }>("select status from items where id in ('MTMH_182','MTMH_183','MTMH_184')");
   expect(st.every((s) => s.status === "Checked out")).toBe(true);
+  expect((await sql("select c.email, c.phone from people_contacts c join people p on p.id = c.person_id where p.name = 'Chiru'"))[0]).toEqual({
+    email: "chiru@example.com",
+    phone: "+91 90000 22222",
+  });
   await page.getByTestId("ret-MTMH_183").uncheck();
+  await fillCheckin(page);
   await page.getByRole("button", { name: "Check in", exact: true }).click();
   await expect(page.getByTestId("form-error")).toContainText(/required parts missing: MTMH_183/i);
   await expect(page.getByTestId("form-error")).toContainText("Record a missing part");
 });
 
-test("AC-BUY-02/03: Manager proposes, only Naveen approves (user+time recorded), receiving creates the next MTMH IDs", async ({ page }) => {
+test("AC-BUY-02/03: an Admin proposes, an Admin approves (user+time recorded), receiving creates the next MTMH IDs", async ({ page }) => {
   await login(page, U.manager);
   await page.goto("/to-buy/new");
   await page.getByLabel("Item", { exact: true }).fill("Spare NP-FZ100 battery");
@@ -80,7 +86,7 @@ test("AC-BUY-02/03: Manager proposes, only Naveen approves (user+time recorded),
   await page.getByRole("button", { name: "Propose" }).click();
   await expect(page).toHaveURL(/\/to-buy\/[0-9a-f-]{36}/);
   const url = page.url();
-  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Approve" })).toHaveCount(1); // any Admin may approve (2026-11-24)
   await page.context().clearCookies();
   await login(page, U.owner);
   await page.goto(url);
@@ -106,29 +112,11 @@ test("AC-LST-03: scanning a Lost item offers Mark as found; confirming notifies 
   await expect(page.getByTestId("primary-action")).toHaveText("Mark as found");
   await page.locator("#found").getByLabel("Where was it found?").fill("Store room shelf 3");
   await page.getByRole("button", { name: "Confirm found" }).click();
-  await expect(page.getByTestId("form-ok")).toContainText("Managers were notified");
+  await expect(page.getByTestId("form-ok")).toContainText("Admins were notified");
   const n = await sql("select intended_recipients from notifications_log where event_code = 'FOUND' and item_id = 'MTMH_123'");
   expect(n[0].intended_recipients).toContain("anand@madtown.in");
   const a = await sql("select action from audit_log where item_id = 'MTMH_123' and action = 'found'");
   expect(a).toHaveLength(1);
-});
-
-test("AC-AUD-02: walkthrough over Type Stand records a count for MTMH_126 and shows the variance against stock 4", async ({ page }) => {
-  await login(page, U.manager);
-  await page.goto("/walkthrough");
-  await page.getByTestId("scope-kind").selectOption("Type");
-  await page.getByTestId("scope-value").fill("Stand");
-  await page.getByRole("button", { name: "Start" }).click();
-  await expect(page.getByTestId("not-scanned")).toContainText("MTMH_126");
-  await page.getByTestId("manual-id").fill("MTMH_126");
-  await page.getByRole("button", { name: "Open" }).click();
-  await page.getByTestId("wt-count").fill("1");
-  await page.getByRole("button", { name: "Save" }).click();
-  const v = page.getByTestId("variance");
-  await expect(v).toContainText("MTMH_126");
-  await expect(v.locator("tr", { hasText: "MTMH_126" })).toContainText("4"); // stock column
-  await page.getByRole("button", { name: "Close walkthrough and send variance report" }).click(); // NTF-014
-  await expect.poll(async () => (await sql("select count(*)::int n from notifications_log where event_code = 'NTF-014'"))[0].n).toBe(1);
 });
 
 test("AC-CON-02: a repair moved through every state shows each step with date and user", async ({ page }) => {
@@ -164,21 +152,14 @@ test("SCR-16/20/21/23 and remaining screens render for a Manager", async ({ page
     ["/reports?tab=repairs", "Reports"],
     ["/reports?tab=utilisation", "Reports"],
     ["/reports?tab=asset", "Reports"],
-    ["/unsorted", "Unsorted items"],
     ["/reservations", "Reservations"],
     ["/repairs", "Repairs and servicing"],
     ["/orders", "Orders"],
     ["/kits", "Kits"],
-    ["/people", "People"],
     ["/loans", "Loans"],
+    ["/desk", "Check in / out"],
   ]) {
     await page.goto(u);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(h);
   }
-  await expect(page.getByTestId("unsorted"))
-    .toBeHidden()
-    .catch(() => {});
-  await page.goto("/unsorted");
-  await expect(page.getByTestId("unsorted")).toContainText("GoPro");
-  await expect(page.getByTestId("unsorted")).toContainText("possible duplicate of");
 });

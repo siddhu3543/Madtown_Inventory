@@ -25,3 +25,6 @@ playwright-report/
 *.tsbuildinfo
 next-env.d.ts
 backups/
+.backups-test/
+.storage-e2e/
+.mirror-e2e/
